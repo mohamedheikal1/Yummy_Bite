@@ -11,6 +11,8 @@ import 'screens/progress_screen.dart';
 import 'screens/today_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/bottom_nav_bar.dart';
+import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
 
 void main() => runApp(const YummyBiteApp());
 
@@ -26,7 +28,8 @@ class YummyBiteApp extends StatefulWidget {
 class _YummyBiteAppState extends State<YummyBiteApp> {
   bool _arabic = true;
   ThemeMode _themeMode = ThemeMode.light;
-
+  bool _loggedIn = false;
+  bool _showRegister = false;
   // Onboarding UI state
   bool _onboardingDone = false;
   int _onboardingStep = 0; // 0 = About you, 1 = Preferences
@@ -47,9 +50,7 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
   int _fatG = 42;
   bool _justLogged = false;
   final List<UiMeal> _loggedMeals = [MockUiData.sampleMeals.first];
-  final List<UiWeightPoint> _weightPoints = [
-    ...MockUiData.initialWeightPoints,
-  ];
+  final List<UiWeightPoint> _weightPoints = [...MockUiData.initialWeightPoints];
 
   int get _mockDailyTarget => switch (_goal) {
     UiGoal.lose => 1650,
@@ -138,7 +139,9 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
                   leading: const Icon(Icons.language_rounded),
                   title: Text(s.languageLabel),
                   trailing: Text(
-                    _arabic ? 'العربية · Switch to EN' : 'English · التبديل للعربية',
+                    _arabic
+                        ? 'العربية · Switch to EN'
+                        : 'English · التبديل للعربية',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: c.primary,
@@ -160,6 +163,25 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
                   },
                   child: Text(s.editProfileBtn),
                 ),
+
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _loggedIn = false;
+                      _showRegister = false;
+                      _tabIndex = 0;
+                    });
+                  },
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 52),
+                    shape: const StadiumBorder(),
+                    foregroundColor: Theme.of(ctx).colorScheme.error,
+                    side: BorderSide(color: c.border),
+                  ),
+                  child: Text(s.logoutBtn),
+                ),
               ],
             ),
           ),
@@ -179,7 +201,33 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _themeMode,
-      home: _onboardingDone
+      home: !_loggedIn
+          ? (_showRegister
+                ? RegisterScreen(
+                    onToggleLocale: _toggleLocale,
+                    onToggleTheme: _toggleTheme,
+                    onBackToLogin: () => setState(() => _showRegister = false),
+                    onSubmit: (name, email, password) async {
+                      await Future<void>.delayed(
+                        const Duration(milliseconds: 700),
+                      );
+                      setState(() => _loggedIn = true);
+                      return null;
+                    },
+                  )
+                : LoginScreen(
+                    onToggleLocale: _toggleLocale,
+                    onToggleTheme: _toggleTheme,
+                    onCreateAccount: () => setState(() => _showRegister = true),
+                    onSubmit: (email, password) async {
+                      await Future<void>.delayed(
+                        const Duration(milliseconds: 700),
+                      );
+                      setState(() => _loggedIn = true);
+                      return null;
+                    },
+                  ))
+          : _onboardingDone
           ? Builder(
               builder: (navContext) {
                 final s = AppStrings.of(navContext);
@@ -242,24 +290,25 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
                       onBack: () {},
                       onToggleLocale: _toggleLocale,
                       onToggleTheme: _toggleTheme,
-                      onContinue: ({
-                        required weight,
-                        required height,
-                        required age,
-                        required gender,
-                        required goal,
-                        required activity,
-                      }) {
-                        setState(() {
-                          _weightKg = weight;
-                          _heightCm = height;
-                          _age = age;
-                          _gender = gender;
-                          _goal = goal;
-                          _activity = activity;
-                          _onboardingStep = 1;
-                        });
-                      },
+                      onContinue:
+                          ({
+                            required weight,
+                            required height,
+                            required age,
+                            required gender,
+                            required goal,
+                            required activity,
+                          }) {
+                            setState(() {
+                              _weightKg = weight;
+                              _heightCm = height;
+                              _age = age;
+                              _gender = gender;
+                              _goal = goal;
+                              _activity = activity;
+                              _onboardingStep = 1;
+                            });
+                          },
                     )
                   : OnboardingPreferencesScreen(
                       key: const ValueKey('prefs'),
