@@ -1,0 +1,38 @@
+# OS
+.DS_Store
+
+# IDE (keep the shared launch config)
+.idea/
+*.iml
+.vscode/*
+!.vscode/launch.json
+
+# Dart / Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+coverage/
+
+# Android
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+**/android/captures/
+**/android/**/GeneratedPluginRegistrant.java
+*.jks
+*.keystore
+
+# iOS / macOS
+**/Pods/
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/macos/Flutter/ephemeral/
+**/macos/Flutter/GeneratedPluginRegistrant.swift
+.swiftpm/
+
+# Secrets (project rule NFR-04: no keys in the repository)
+.env
+*.env
