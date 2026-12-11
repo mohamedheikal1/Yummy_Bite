@@ -187,4 +187,45 @@ class AppStrings {
   String get darkModeLabel => pick('الوضع الداكن', 'Dark mode');
   String get editProfileBtn => pick('تعديل بياناتي', 'Edit my profile');
   String get closeBtn => pick('إغلاق', 'Close');
+    // Login Screen
+  String get loginTitle => pick('تسجيل الدخول', 'Sign in');
+  String get loginHeadline => pick('أهلاً بيك تاني', 'Welcome back');
+  String get loginSubtitle => pick(
+    'سجّل دخولك وكمّل من حيث وقفت',
+    'Sign in to pick up where you left off',
+  );
+    String get emailLabel => pick('البريد الإلكتروني', 'Email');
+  String get emailHint => 'name@example.com';
+  String get passwordLabel => pick('كلمة المرور', 'Password');
+  String get passwordHint => pick('اكتب كلمة المرور', 'Enter your password');
+  String get showPassword => pick('إظهار كلمة المرور', 'Show password');
+  String get hidePassword => pick('إخفاء كلمة المرور', 'Hide password');
+  String get invalidEmailMsg =>
+      pick('أدخل بريد إلكتروني صحيح', 'Enter a valid email');
+  String get passwordTooShortMsg => pick(
+    'كلمة المرور 6 حروف على الأقل',
+    'Password must be at least 6 characters',
+  );
+    String get loginBtn => pick('تسجيل الدخول', 'Sign in');
+  String get loginFailedMsg => pick(
+    'تعذّر تسجيل الدخول. جرّب تاني.',
+    "Couldn't sign in. Please try again.",
+  );
+    String get noAccount => pick('ماعندكش حساب؟', "Don't have an account?");
+  String get createAccount => pick('إنشاء حساب', 'Create account');
+  String get haveAccount => pick('عندك حساب؟', 'Already have an account?');
+  String get registerHeadline =>
+      pick('أهلاً بيك في Yummy Bite', 'Welcome to Yummy Bite');
+  String get registerSubtitle => pick(
+    'اعمل حسابك وابدأ بخطوات بسيطة',
+    'Create your account and start with small steps',
+  );
+  String get nameLabel => pick('الاسم', 'Name');
+  String get nameHint => pick('اكتب اسمك', 'Enter your name');
+  String get confirmPasswordLabel =>
+      pick('تأكيد كلمة المرور', 'Confirm password');
+  String get invalidNameMsg => pick('أدخل اسمك', 'Enter your name');
+  String get passwordMismatchMsg =>
+      pick('كلمتا المرور مش متطابقتين', "Passwords don't match");
+     String get logoutBtn => pick('تسجيل الخروج', 'Sign out');   
 }
