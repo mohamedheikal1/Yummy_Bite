@@ -1,5 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'firebase_options.dart';
 import 'l10n/app_strings.dart';
 import 'models/ui_models.dart';
 import 'screens/meal_analysis_screen.dart';
@@ -13,11 +16,17 @@ import 'theme/app_theme.dart';
 import 'widgets/bottom_nav_bar.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
+import 'user_data_service.dart';
 
-void main() => runApp(const YummyBiteApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  debugPrint('FIREBASE INITIALIZED: ${Firebase.app().options.projectId}');
+  runApp(const YummyBiteApp());
+}
 
-/// Frontend-only UI/UX prototype shell matching the Yummy Bite design system.
-/// Keeps backend, database, and calorie calculation layers untouched.
 class YummyBiteApp extends StatefulWidget {
   const YummyBiteApp({super.key});
 
@@ -30,9 +39,8 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
   ThemeMode _themeMode = ThemeMode.light;
   bool _loggedIn = false;
   bool _showRegister = false;
-  // Onboarding UI state
   bool _onboardingDone = false;
-  int _onboardingStep = 0; // 0 = About you, 1 = Preferences
+  int _onboardingStep = 0;
   double _weightKg = 72.0;
   double _heightCm = 170.0;
   int _age = 28;
@@ -42,7 +50,6 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
   Set<UiPreference> _preferences = {UiPreference.dairyFree};
   String _allergyText = '';
 
-  // Main app shell UI state (mock static defaults matching screenshots)
   int _tabIndex = 0;
   int _consumedKcal = 1240;
   int _proteinG = 62;
@@ -65,6 +72,79 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
         ? ThemeMode.dark
         : ThemeMode.light;
   });
+
+  String _authError(FirebaseAuthException e) {
+    final ar = _arabic;
+    switch (e.code) {
+      case 'invalid-email':
+        return ar ? 'الإيميل غير صحيح' : 'The email address is invalid.';
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return ar
+            ? 'الإيميل أو كلمة المرور غير صحيحة'
+            : 'Incorrect email or password.';
+      case 'email-already-in-use':
+        return ar
+            ? 'الإيميل ده مستخدم بالفعل'
+            : 'This email is already in use.';
+      case 'weak-password':
+        return ar ? 'كلمة المرور ضعيفة جدًا' : 'The password is too weak.';
+      case 'network-request-failed':
+        return ar
+            ? 'مشكلة في الاتصال بالإنترنت'
+            : 'Network error. Check your connection.';
+      case 'too-many-requests':
+        return ar
+            ? 'محاولات كتير، جربي بعد شوية'
+            : 'Too many attempts. Try again later.';
+      case 'operation-not-allowed':
+        return ar
+            ? 'الإيميل/الباسورد مش متفعّل في Firebase'
+            : 'Email/Password sign-in is not enabled in Firebase.';
+      default:
+        return e.message ??
+            (ar ? 'حصل خطأ، حاولي تاني' : 'Something went wrong.');
+    }
+  }
+
+  Future<void> _loadSavedProfile() async {
+    try {
+      final data = await UserDataService.loadProfile();
+      if (data == null || data['onboardingDone'] != true) return;
+      _weightKg = (data['weightKg'] as num).toDouble();
+      _heightCm = (data['heightCm'] as num).toDouble();
+      _age = (data['age'] as num).toInt();
+      _gender = UiGender.values.byName(data['gender'] as String);
+      _goal = UiGoal.values.byName(data['goal'] as String);
+      _activity = UiActivity.values.byName(data['activity'] as String);
+      _preferences = (data['preferences'] as List)
+          .map((n) => UiPreference.values.byName(n as String))
+          .toSet();
+      _allergyText = data['allergyText'] as String? ?? '';
+      _onboardingDone = true;
+    } catch (e) {
+      debugPrint('Failed to load profile: $e');
+    }
+  }
+
+  Future<void> _saveProfile(Set<UiPreference> prefs, String allergyText) async {
+    try {
+      await UserDataService.saveProfile(
+        weightKg: _weightKg,
+        heightCm: _heightCm,
+        age: _age,
+        gender: _gender.name,
+        goal: _goal.name,
+        activity: _activity.name,
+        preferences: prefs.map((p) => p.name).toList(),
+        allergyText: allergyText,
+      );
+      debugPrint('PROFILE SAVED to Firestore');
+    } catch (e) {
+      debugPrint('Failed to save profile: $e');
+    }
+  }
 
   String _preferenceSummary(AppStrings s) {
     if (_preferences.contains(UiPreference.dairyFree)) return s.prefDairyFree;
@@ -163,14 +243,17 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
                   },
                   child: Text(s.editProfileBtn),
                 ),
-
                 const SizedBox(height: 8),
                 OutlinedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(ctx);
+                    await FirebaseAuth.instance.signOut();
+                    if (!mounted) return;
                     setState(() {
                       _loggedIn = false;
                       _showRegister = false;
+                      _onboardingDone = false;
+                      _onboardingStep = 0;
                       _tabIndex = 0;
                     });
                   },
@@ -208,11 +291,27 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
                     onToggleTheme: _toggleTheme,
                     onBackToLogin: () => setState(() => _showRegister = false),
                     onSubmit: (name, email, password) async {
-                      await Future<void>.delayed(
-                        const Duration(milliseconds: 700),
-                      );
-                      setState(() => _loggedIn = true);
-                      return null;
+                      try {
+                        final cred = await FirebaseAuth.instance
+                            .createUserWithEmailAndPassword(
+                              email: email,
+                              password: password,
+                            );
+                        await cred.user?.updateDisplayName(name.trim());
+                        await cred.user?.reload();
+                        debugPrint('REGISTERED uid=${cred.user?.uid}');
+                        if (mounted) {
+                          setState(() {
+                            _onboardingDone = false;
+                            _onboardingStep = 0;
+                            _loggedIn = true;
+                          });
+                        }
+                        return null;
+                      } on FirebaseAuthException catch (e) {
+                        debugPrint('REGISTER FAILED: ${e.code} ${e.message}');
+                        return _authError(e);
+                      }
                     },
                   )
                 : LoginScreen(
@@ -220,11 +319,20 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
                     onToggleTheme: _toggleTheme,
                     onCreateAccount: () => setState(() => _showRegister = true),
                     onSubmit: (email, password) async {
-                      await Future<void>.delayed(
-                        const Duration(milliseconds: 700),
-                      );
-                      setState(() => _loggedIn = true);
-                      return null;
+                      try {
+                        final cred = await FirebaseAuth.instance
+                            .signInWithEmailAndPassword(
+                              email: email,
+                              password: password,
+                            );
+                        debugPrint('LOGGED IN uid=${cred.user?.uid}');
+                        await _loadSavedProfile();
+                        if (mounted) setState(() => _loggedIn = true);
+                        return null;
+                      } on FirebaseAuthException catch (e) {
+                        debugPrint('LOGIN FAILED: ${e.code} ${e.message}');
+                        return _authError(e);
+                      }
                     },
                   ))
           : _onboardingDone
@@ -236,6 +344,9 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
                     index: _tabIndex,
                     children: [
                       TodayScreen(
+                        userName:
+                            FirebaseAuth.instance.currentUser?.displayName ??
+                            '',
                         targetKcal: _mockDailyTarget,
                         consumedKcal: _consumedKcal,
                         proteinG: _proteinG,
@@ -317,12 +428,13 @@ class _YummyBiteAppState extends State<YummyBiteApp> {
                       initialPreferences: _preferences,
                       initialAllergyText: _allergyText,
                       onBack: () => setState(() => _onboardingStep = 0),
-                      onComplete: (prefs, allergyText) {
+                      onComplete: (prefs, allergyText) async {
                         setState(() {
                           _preferences = prefs;
                           _allergyText = allergyText;
                           _onboardingDone = true;
                         });
+                        await _saveProfile(prefs, allergyText);
                       },
                     ),
             ),

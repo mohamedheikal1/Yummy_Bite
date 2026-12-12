@@ -84,8 +84,11 @@ class AppStrings {
   String get navProgress => pick('تقدمي', 'Progress');
   String get navMove => pick('حركتك', 'Move');
 
-  // Today Screen
-  String get todayGreeting => pick('أهلاً يا أحمد', 'Hi, Ahmed');
+ String todayGreetingFor(String name) {
+  final n = name.trim();
+  if (n.isEmpty) return pick('أهلاً', 'Hi there');
+  return pick('أهلاً يا $n', 'Hi, $n');
+}
   String get todayDateSubtitle => pick(
     'الأحد، 2 يونيو · كل خطوة بتفرق',
     'Sunday, 2 June · Every step counts',

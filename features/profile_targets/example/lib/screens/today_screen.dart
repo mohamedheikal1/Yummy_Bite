@@ -8,6 +8,7 @@ import '../widgets/food_illustration.dart';
 class TodayScreen extends StatelessWidget {
   const TodayScreen({
     super.key,
+    required this.userName,
     required this.targetKcal,
     required this.consumedKcal,
     required this.proteinG,
@@ -19,6 +20,7 @@ class TodayScreen extends StatelessWidget {
     required this.onOpenSettings,
   });
 
+  final String userName;
   final int targetKcal;
   final int consumedKcal;
   final int proteinG;
@@ -51,7 +53,7 @@ class TodayScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            s.todayGreeting,
+                            s.todayGreetingFor(userName),
                             style: TextStyle(
                               fontSize: 25,
                               fontWeight: FontWeight.w700,
