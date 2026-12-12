@@ -13,6 +13,9 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   yummy_profile_targets:
     path: ..
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
 dev_dependencies:
   flutter_lints: ^6.0.0
 flutter:

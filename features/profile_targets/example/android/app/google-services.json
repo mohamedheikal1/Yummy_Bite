@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "353820177630",
+    "project_id": "yummybite-d0535",
+    "storage_bucket": "yummybite-d0535.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:353820177630:android:2888ca713f0a3810757e4f",
+        "android_client_info": {
+          "package_name": "dev.yummybite.profile_demo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTq6yP6gDsadu6XDR2K1nJfYskmoKPkBs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
